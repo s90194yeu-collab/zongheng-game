@@ -99,12 +99,15 @@
   const i=Math.min(a.frames.length-1,s.storyCursor[s.stage]||0),f=a.frames[i],last=i===a.frames.length-1;
   const previous=s.stage?s.games.find(g=>g.gameId===(s.stageGames||{})[s.stage-1]):null;
   let context=previous?'<p class="zz-carry">上一幕首輪 '+previous.firstScore+'／10 · '+(previous.bestScore>previous.firstScore?'已再戰提升至 '+previous.bestScore:'這一步已留在旅程中')+'</p>':'';
-  const navigation='<div class="zz-story-nav"><span>'+ (i+1)+' / '+a.frames.length+'</span>'+(i?button('回看上句','previous'):'')+(!last?button('下一句','dialogue',true):'')+button(c.readerKind==='guide'?'對讀導讀':'原文對讀','passage')+'</div>';
+  const navigation='<div class="zz-story-nav"><span>'+ (i+1)+' / '+a.frames.length+'</span>'+(i?button('回看上句','previous'):'')+(!last?button('下一句','dialogue',true):button(t.mission?'前往本幕情境 ↓':'選戰術並開始 ↓','dialogue-next',true))+button(c.readerKind==='guide'?'對讀導讀':'原文對讀','passage')+'</div>';
   const plans=last&&t.mission?'<section class="zz-plans zz-mission-brief"><p class="zz-kicker">'+esc(a.genre)+' · 依課文情境設計</p><h2>'+esc(a.title)+'</h2><p>'+esc(a.rule)+'</p><p class="zz-mission-warning">'+esc(a.loss)+'</p><details><summary>這個玩法如何接回課文？</summary><p>'+esc(a.connection)+'</p></details><div class="zz-start-row"><label><input type="checkbox" id="zz-assist" '+(s.assist?'checked':'')+'> 練習（較多操作餘裕，不上競技榜）</label>'+button('進入這幕情境','begin',true)+'</div></section>':last?'<section class="zz-plans" aria-label="選擇本幕戰術"><h2>這一幕，怎麼出手？</h2><div class="zz-plan-grid">'+PLANS[a.type].map(([key,title,desc])=>'<button class="zz-plan" data-plan="'+key+'" aria-pressed="'+(currentTactic()===key)+'"><b>'+title+'</b><span>'+desc+'</span></button>').join('')+'</div><div class="zz-start-row"><label><input type="checkbox" id="zz-assist" '+(s.assist?'checked':'')+'> 練習（較慢攻勢，不上競技榜）</label>'+button('進入挑戰','begin',true)+'</div><p class="zz-missionline"><b>'+esc(a.title)+'</b> · '+esc(a.objective)+'</p></section>':'';
   view.innerHTML=context+sceneHTML(t,f.who,f.text,navigation)+plans;
   mountCharacterEntry(last);
   bind('previous',async()=>{s.storyCursor[s.stage]=i-1;render();});
   bind('dialogue',async()=>{s.storyCursor[s.stage]=i+1;render();});
+  bind('dialogue-next',()=>{const target=view.querySelector?.('[data-action="begin"]');const box=view.querySelector?.('.zz-plans');if(box?.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'center'});if(target?.focus)target.focus({preventScroll:true});});
+  const speech=view.querySelector?.('.zz-speech');
+  if(speech)speech.onclick=e=>{if(e.target?.closest?.('button,a,summary,details,input,select,label')||window.getSelection?.()?.toString())return;const act=view.querySelector?.('[data-action="'+(last?'dialogue-next':'dialogue')+'"]');if(act)act.click();};
   bind('passage',()=>ZH.modal({title:t.title+'・'+(c.readerKind==='guide'?'自編導讀':'原文對讀'),body:'<div class="zz-fulltext">'+esc(t.passage)+'</div>'+source(t)+'<p>'+esc(t.gloss)+'</p>',actions:[{label:'回到劇情',value:true,kind:'primary'}]}));
   view.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{s.tactics[s.stage]=b.dataset.plan;render();});
   const practice=view.querySelector('#zz-assist');if(practice)practice.onchange=e=>{s.assist=e.target.checked;};
@@ -331,7 +334,7 @@
   if(document.querySelector('.ac-layer,.oc-layer'))return;
   if(!s||disposed||busy||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
   if(e.code==='Escape'){e.preventDefault();if(paused){paused=false;lastClock=Date.now();render();}else pause();return;}
-  if(s.phase==='intro'&&['Enter','Space'].includes(e.code)&&!['BUTTON','SUMMARY'].includes(e.target.tagName)){const next=view.querySelector('[data-action=dialogue]');if(next){e.preventDefault();next.click();}return;}
+  if(s.phase==='intro'&&['Enter','Space'].includes(e.code)&&!['BUTTON','SUMMARY'].includes(e.target.tagName)){const next=view.querySelector('[data-action=dialogue],[data-action=dialogue-next]');if(next){e.preventDefault();next.click();}return;}
   if(s.phase!=='game'||paused)return;if(keys[e.code]){e.preventDefault();input[keys[e.code]]=true;if(s.world?.engine===3&&!e.repeat){if(e.code==='KeyQ')L.secondary(s.world);if(e.code==='Space')L.skill(s.world);}}
   if(e.code==='KeyE'){e.preventDefault();input.action=true;if(!e.repeat)act();}
  });
